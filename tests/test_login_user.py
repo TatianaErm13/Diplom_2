@@ -1,36 +1,28 @@
 import allure
-import requests
 
-from data.urls import (
-    BASE_URL,
-    LOGIN_USER
-)
+from helpers.api_methods import UserMethods
 
 
-@allure.title('Логин существующего пользователя')
-def test_login_existing_user(create_user):
-    user_data, _ = create_user
+@allure.feature('Авторизация пользователя')
+class TestLoginUser:
 
-    response = requests.post(
-        f'{BASE_URL}{LOGIN_USER}',
-        json={
-            "email": user_data['email'],
-            "password": user_data['password']
-        }
-    )
+    @allure.title('Логин существующего пользователя')
+    def test_login_existing_user(self, create_user):
+        user_data, _ = create_user
 
-    assert response.status_code == 200
+        response = UserMethods.login_user(
+            user_data['email'],
+            user_data['password']
+        )
 
+        assert response.status_code == 200
 
-@allure.title('Логин с неверными данными')
-def test_login_with_invalid_credentials():
-    response = requests.post(
-        f'{BASE_URL}{LOGIN_USER}',
-        json={
-            "email": "wrong@mail.ru",
-            "password": "wrongpassword"
-        }
-    )
+    @allure.title('Логин с неверными данными')
+    def test_login_with_invalid_credentials(self):
+        response = UserMethods.login_user(
+            'wrong@mail.ru',
+            'wrongpassword'
+        )
 
-    assert response.status_code == 401
-    
+        assert response.status_code == 401
+        

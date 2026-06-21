@@ -1,71 +1,39 @@
 import allure
-import requests
 
-from data.urls import (
-    BASE_URL,
-    REGISTER_USER,
-    DELETE_USER
-)
+from helpers.api_methods import UserMethods
 from helpers.user_generator import generate_user_data
 
 
-@allure.title('Создание уникального пользователя')
-def test_create_unique_user():
-    user_data = generate_user_data()
+@allure.feature('Создание пользователя')
+class TestCreateUser:
 
-    response = requests.post(
-        f'{BASE_URL}{REGISTER_USER}',
-        json=user_data
-    )
+    @allure.title('Создание уникального пользователя')
+    def test_create_unique_user(self):
+        user_data = generate_user_data()
 
-    access_token = response.json()['accessToken']
+        response = UserMethods.create_user(user_data)
 
-    assert response.status_code == 200
+        access_token = response.json()['accessToken']
 
-    requests.delete(
-        f'{BASE_URL}{DELETE_USER}',
-        headers={
-            'Authorization': access_token
-        }
-    )
+        assert response.status_code == 200
 
+        UserMethods.delete_user(access_token)
 
-@allure.title('Создание уже существующего пользователя')
-def test_create_existing_user():
-    user_data = generate_user_data()
+    @allure.title('Создание уже существующего пользователя')
+    def test_create_existing_user(self, create_user):
+        user_data, _ = create_user
 
-    first_response = requests.post(
-        f'{BASE_URL}{REGISTER_USER}',
-        json=user_data
-    )
+        response = UserMethods.create_user(user_data)
 
-    access_token = first_response.json()['accessToken']
+        assert response.status_code == 403
 
-    response = requests.post(
-        f'{BASE_URL}{REGISTER_USER}',
-        json=user_data
-    )
+    @allure.title('Создание пользователя без обязательного поля')
+    def test_create_user_without_required_field(self):
+        user_data = generate_user_data()
 
-    assert response.status_code == 403
+        del user_data['email']
 
-    requests.delete(
-        f'{BASE_URL}{DELETE_USER}',
-        headers={
-            'Authorization': access_token
-        }
-    )
+        response = UserMethods.create_user(user_data)
 
-
-@allure.title('Создание пользователя без обязательного поля')
-def test_create_user_without_required_field():
-    user_data = generate_user_data()
-
-    del user_data['email']
-
-    response = requests.post(
-        f'{BASE_URL}{REGISTER_USER}',
-        json=user_data
-    )
-
-    assert response.status_code == 403
-    
+        assert response.status_code == 403
+        
